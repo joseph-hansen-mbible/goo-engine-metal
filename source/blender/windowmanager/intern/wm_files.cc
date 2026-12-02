@@ -3677,6 +3677,7 @@ static int wm_save_as_mainfile_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   char filepath[FILE_MAX];
   const bool is_save_as = (op->type->invoke == wm_save_as_mainfile_invoke);
+  const bool is_incremental_save = !is_save_as && RNA_boolean_get(op->ptr, "incremental");
   const bool use_save_as_copy = is_save_as && RNA_boolean_get(op->ptr, "copy");
 
   /* We could expose all options to the users however in most cases remapping
@@ -3703,7 +3704,7 @@ static int wm_save_as_mainfile_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  if ((is_save_as == false) && RNA_boolean_get(op->ptr, "incremental")) {
+  if (is_incremental_save) {
     char head[FILE_MAXFILE], tail[FILE_MAXFILE];
     ushort digits;
     int num = BLI_path_sequence_decode(filepath, head, sizeof(head), tail, sizeof(tail), &digits);
@@ -3746,6 +3747,10 @@ static int wm_save_as_mainfile_exec(bContext *C, wmOperator *op)
 
   if (success == false) {
     return OPERATOR_CANCELLED;
+  }
+
+  if (is_incremental_save) {
+    BKE_callback_exec_string(bmain, BKE_CB_EVT_SAVE_INCREMENTAL_POST, filepath);
   }
 
   if (!use_save_as_copy) {

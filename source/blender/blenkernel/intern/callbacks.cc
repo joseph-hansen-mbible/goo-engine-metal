@@ -60,6 +60,17 @@ void BKE_callback_exec_id_depsgraph(Main *bmain, ID *id, Depsgraph *depsgraph, e
   BKE_callback_exec(bmain, pointers, 2, evt);
 }
 
+void BKE_callback_exec_boolean(Main *bmain, const bool value, eCbEvent evt)
+{
+  PrimitiveBooleanRNA data = {};
+  data.value = value;
+  PointerRNA boolean_ptr = RNA_pointer_create_discrete(nullptr, &RNA_PrimitiveBoolean, &data);
+
+  PointerRNA *pointers[1] = {&boolean_ptr};
+
+  BKE_callback_exec(bmain, pointers, 1, evt);
+}
+
 void BKE_callback_exec_string(Main *bmain, eCbEvent evt, const char *str)
 {
   PrimitiveStringRNA data = {nullptr};

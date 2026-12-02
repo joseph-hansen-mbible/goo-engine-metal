@@ -66,6 +66,8 @@ static PyStructSequence_Field app_cb_info_fields[] = {
 
     {"save_pre", "on saving a blend file (before). " FILEPATH_SAVE_ARG},
     {"save_post", "on saving a blend file (after). " FILEPATH_SAVE_ARG},
+    {"save_incremental_post",
+     "on saving a blend file incrementally (after). " FILEPATH_SAVE_ARG},
     {"save_post_fail", "on failure to save a blend file (after). " FILEPATH_SAVE_ARG},
 
     {"undo_pre", "on loading an undo step (before)"},
@@ -101,6 +103,12 @@ static PyStructSequence_Field app_cb_info_fields[] = {
      "on linking or appending data (before), get a single `BlendImportContext` parameter"},
     {"blend_import_post",
      "on linking or appending data (after), get a single `BlendImportContext` parameter"},
+    {"exit_pre",
+     "just before Blender shuts down, while all data is still valid. "
+     "Accepts one boolean argument. True indicates either that a user has been using Blender and "
+     "exited, or that Blender is exiting in a circumstance that should be treated as if that were "
+     "the case. False indicates that Blender is running in background mode, or is exiting due to "
+     "failed command line arguments, etc."},
 
 /* sets the permanent tag */
 #define APP_CB_OTHER_FIELDS 1

@@ -118,6 +118,42 @@ class TOPBAR_MT_editor_menus(Menu):
         layout.menu("TOPBAR_MT_window", text="", icon='WINDOW')
 
 
+EDITOR_SELECTION_ITEMS = (
+    ("3D Viewport", "VIEW_3D", 'VIEW3D'),
+    ("Image Editor", "IMAGE_EDITOR", 'IMAGE'),
+    ("UV Editor", "UV", 'UV'),
+    ("Shader Editor", "ShaderNodeTree", 'NODETREE'),
+    ("Dope Sheet", "DOPESHEET", 'ACTION'),
+    ("Graph Editor", "GRAPH_EDITOR", 'GRAPH'),
+    ("Outliner", "OUTLINER", 'OUTLINER'),
+    ("Properties", "PROPERTIES", 'PROPERTIES'),
+)
+
+
+def _draw_editor_selection(layout, *, pie=False):
+    if pie:
+        layout = layout.menu_pie()
+
+    for text, ui_type, icon in EDITOR_SELECTION_ITEMS:
+        props = layout.operator("wm.context_set_enum", text=text, icon=icon)
+        props.data_path = "area.ui_type"
+        props.value = ui_type
+
+
+class TOPBAR_MT_editor_selection(Menu):
+    bl_label = "Editor Selection"
+
+    def draw(self, _context):
+        _draw_editor_selection(self.layout)
+
+
+class TOPBAR_MT_editor_selection_pie(Menu):
+    bl_label = "Editor Selection"
+
+    def draw(self, _context):
+        _draw_editor_selection(self.layout, pie=True)
+
+
 class TOPBAR_MT_blender(Menu):
     bl_label = "Blender"
 
@@ -816,6 +852,8 @@ classes = (
     TOPBAR_MT_file_context_menu,
     TOPBAR_MT_workspace_menu,
     TOPBAR_MT_editor_menus,
+    TOPBAR_MT_editor_selection,
+    TOPBAR_MT_editor_selection_pie,
     TOPBAR_MT_blender,
     TOPBAR_MT_blender_system,
     TOPBAR_MT_file,
