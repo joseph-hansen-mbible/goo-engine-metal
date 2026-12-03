@@ -714,6 +714,29 @@ def km_window(params):
 
         # Quick menu and toolbar
         op_menu("SCREEN_MT_user_menu", {"type": 'Q', "value": 'PRESS'}),
+        op_menu("TOPBAR_MT_editor_selection", {"type": 'TAB', "value": 'PRESS', "alt": True}),
+        op_menu_pie(
+            "TOPBAR_MT_editor_selection_pie",
+            {"type": 'TAB', "value": 'PRESS', "alt": True, "shift": True},
+        ),
+        *(
+            ("wm.context_set_enum",
+             {"type": key, "value": 'PRESS', "alt": True, "shift": True},
+             {"properties": [("data_path", "area.ui_type"), ("value", ui_type)]})
+            for key, ui_type in zip(
+                NUMBERS_1,
+                (
+                    'VIEW_3D',
+                    'IMAGE_EDITOR',
+                    'UV',
+                    'ShaderNodeTree',
+                    'DOPESHEET',
+                    'GRAPH_EDITOR',
+                    'OUTLINER',
+                    'PROPERTIES',
+                ),
+            )
+        ),
 
         # Fast editor switching
         *(

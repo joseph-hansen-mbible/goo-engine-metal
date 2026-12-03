@@ -481,9 +481,18 @@ def _handle_response(request_id, request, response):
                 and filepath == STATE["filepath"]
                 and filepath == _current_filepath()
             ):
-                _close_unchecked_file(
-                    f"Fossa checkout failed for {Path(filepath).name}: {error}"
-                )
+                if response.get("managed") is True:
+                    _close_unchecked_file(
+                        f"Fossa checkout failed for {Path(filepath).name}: {error}"
+                    )
+                else:
+                    STATE["checkout"] = "not_connected"
+                    STATE["checkout_started_at"] = 0.0
+                    STATE["sync_error"] = (
+                        f"Fossa could not verify {Path(filepath).name}; "
+                        "the file remains open because it is not confirmed "
+                        f"in All Files. {error}"
+                    )
         elif action == "increment":
             if request.get("already_saved"):
                 source = request.get("source_filepath")
@@ -569,6 +578,7 @@ def _handle_response(request_id, request, response):
             metadata = result.get("file_metadata", {})
             _load_metadata(metadata if isinstance(metadata, dict) else {})
             STATE["checkout"] = "checked_out"
+            STATE["sync_error"] = ""
             if (
                 isinstance(metadata, dict)
                 and not metadata.get("checklist")
@@ -687,9 +697,12 @@ def _poll_bridge():
                     {"artist": STATE["artist"], "filepath": filepath},
                 )
             except (OSError, ValueError, RuntimeError) as error:
-                _close_unchecked_file(
-                    f"Fossa could not verify checkout for "
-                    f"{Path(filepath).name}: {error}"
+                STATE["checkout"] = "not_connected"
+                STATE["checkout_started_at"] = 0.0
+                STATE["sync_error"] = (
+                    f"Fossa could not determine whether {Path(filepath).name} "
+                    "is in All Files; the file remains open. "
+                    f"{error}"
                 )
 
     for request_id, request in list(STATE["pending"].items()):
@@ -705,27 +718,13 @@ def _poll_bridge():
         >= CHECKOUT_RESPONSE_TIMEOUT_SECONDS
     ):
         filepath = STATE["filepath"]
-        try:
-            request_id = _queue_checkin(
-                filepath,
-                _current_checklist(),
-                _current_notes(),
-            )
-            if not request_id:
-                raise RuntimeError("no checkout cleanup request was created")
-        except (OSError, RuntimeError, sqlite3.Error, TypeError, ValueError) as error:
-            cleanup_error = f" Fossa could not queue checkout cleanup: {error}"
-            print(
-                f"Fossa could not queue cleanup for timed-out checkout "
-                f"{filepath!r}: {error}",
-                file=sys.stderr,
-            )
-        else:
-            cleanup_error = ""
-        _close_unchecked_file(
-            f"Fossa could not confirm checkout for {Path(filepath).name}; "
-            f"the file is being closed.{cleanup_error}"
+        STATE["checkout"] = "not_connected"
+        STATE["checkout_started_at"] = 0.0
+        STATE["sync_error"] = (
+            f"Fossa could not determine whether {Path(filepath).name} is in "
+            "All Files; the file remains open while checkout is unverified."
         )
+        print(STATE["sync_error"], file=sys.stderr)
     return 2.0
 
 
@@ -933,7 +932,6 @@ def _load_post(_unused):
         _poll_bridge()
 
 
-@persistent
 def _queue_power_save_increment(target_filepath):
     source = STATE["filepath"]
     if (
@@ -943,15 +941,15 @@ def _queue_power_save_increment(target_filepath):
         or STATE["increment_request"]
     ):
         return False
-    expected_target = next_increment_path(source)
-    if not expected_target:
-        return False
     try:
         target = str(Path(target_filepath).expanduser().resolve())
-        expected = str(Path(expected_target).expanduser().resolve())
+        normalized_source = str(Path(source).expanduser().resolve())
     except (OSError, RuntimeError):
         return False
-    if target != expected or not Path(target).is_file():
+    if (
+        not is_increment_target(normalized_source, target)
+        or not Path(target).is_file()
+    ):
         return False
 
     checklist = _current_checklist()
